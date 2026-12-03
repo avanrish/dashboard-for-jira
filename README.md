@@ -50,7 +50,9 @@ They are styled with Tailwind classes, compiled from `internal/web/tailwind.css`
 Use only the colour roles defined in `internal/web/tailwind.css`, such as `bg-card`, `text-fg-muted`, and `border-line`.
 Tailwind's own palette is removed, so classes like `text-slate-500` produce nothing.
 Each role has a light and a dark value, so templates need no `dark:` classes; when no role fits, add one with both.
-Interactions that need no server round trip use Alpine.js, vendored in `internal/web/static/vendor/` with its version in the file name.
+Interactions that need the server use htmx: the page asks for an HTML fragment and swaps it in rather than loading again, and a handler recognizes such a request by its `HX-Request-Type: partial` header.
+Interactions that need no server round trip use Alpine.js.
+Both are vendored in `internal/web/static/vendor/` with their versions in the file names.
 Put JavaScript that only one page uses in a `<script>` element in that page's templ component, not in a file under `internal/web/static/`, which holds only the compiled stylesheet and vendored libraries.
 
 - `mise run dev` — run the server with live reload at http://127.0.0.1:7331

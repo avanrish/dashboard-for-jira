@@ -50,11 +50,24 @@ const lastIssuePageJSON = `{"issues": [
 ]}`
 
 // newBoardServer serves board 7 with the issues above, and returns a function that counts the requests to a path.
-func newBoardServer(t *testing.T) (*httptest.Server, func(path string) int) {
+// The board's issues are requested with quickFilterJQL, the part of the query that active quick filters add.
+func newBoardServer(t *testing.T, quickFilterJQL string) (*httptest.Server, func(path string) int) {
 	t.Helper()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /rest/agile/1.0/board/7/configuration", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, configurationJSON)
+	})
+	// Two pages, the board's second filter first, to check that filters are sorted by position.
+	mux.HandleFunc("GET /rest/agile/1.0/board/7/quickfilter", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("startAt") == "1" {
+			_, _ = io.WriteString(w, `{"isLast": true, "values": [
+				{"id": 5, "name": "Bugs", "jql": "type = Bug", "description": "Only bugs", "position": 0}
+			]}`)
+		} else {
+			_, _ = io.WriteString(w, `{"isLast": false, "values": [
+				{"id": 3, "name": "Only my issues", "jql": "assignee = currentUser()", "position": 1}
+			]}`)
+		}
 	})
 	mux.HandleFunc("GET /rest/api/3/field", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, `[
@@ -71,7 +84,8 @@ func newBoardServer(t *testing.T) (*httptest.Server, func(path string) int) {
 			t.Errorf("fields = %q, want %q", got, want)
 		}
 		// The backlog's status 10 is left out.
-		if got, want := r.URL.Query().Get("jql"), fmt.Sprintf("(fixVersion is EMPTY) AND status in (1, 3, 5) AND (%s)", recentlyDone); got != want {
+		want := fmt.Sprintf("(fixVersion is EMPTY) AND status in (1, 3, 5) AND (%s)%s", recentlyDone, quickFilterJQL)
+		if got := r.URL.Query().Get("jql"); got != want {
 			t.Errorf("jql = %q, want %q", got, want)
 		}
 		if r.URL.Query().Get("nextPageToken") == "page-2" {
@@ -120,9 +134,9 @@ func newBoardServer(t *testing.T) (*httptest.Server, func(path string) int) {
 }
 
 func TestBoardGroupsIssuesByEpic(t *testing.T) {
-	server, _ := newBoardServer(t)
+	server, _ := newBoardServer(t, "")
 	source := BoardSource{Client: newTestClient(t, server.URL), BoardID: 7}
-	got, err := source.Board(t.Context())
+	got, err := source.Board(t.Context(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,10 +175,10 @@ func TestBoardGroupsIssuesByEpic(t *testing.T) {
 
 // A reload fetches the issues again, but reuses the cached settings and searches.
 func TestBoardReloadFetchesOnlyIssues(t *testing.T) {
-	server, requests := newBoardServer(t)
+	server, requests := newBoardServer(t, "")
 	source := BoardSource{Client: newTestClient(t, server.URL), BoardID: 7}
 	for range 2 {
-		if _, err := source.Board(t.Context()); err != nil {
+		if _, err := source.Board(t.Context(), nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -174,6 +188,7 @@ func TestBoardReloadFetchesOnlyIssues(t *testing.T) {
 		requests int
 	}{
 		{"/rest/agile/1.0/board/7/configuration", 1},
+		{"/rest/agile/1.0/board/7/quickfilter", 2}, // two pages, once
 		{"/rest/api/3/field", 1},
 		{"/rest/software/1.0/board/7/issue", 4}, // two pages, twice
 		{"/rest/api/3/search/jql", 2},           // the subtasks' parents and the epics' order, once each
@@ -191,12 +206,30 @@ func TestBoardErrorExplainsAFailureOnce(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := BoardSource{Client: newTestClient(t, server.URL), BoardID: 7}.Board(t.Context())
+	_, err := BoardSource{Client: newTestClient(t, server.URL), BoardID: 7}.Board(t.Context(), nil)
 	if err == nil {
 		t.Fatal("got no error, want a 401")
 	}
 	if n := strings.Count(err.Error(), "API token may have expired"); n != 1 {
 		t.Errorf("error = %q, explains the expired token %d times, want once", err, n)
+	}
+}
+
+// Active quick filters narrow the board's query with their JQL; IDs the board has no filter for are ignored.
+func TestBoardAppliesQuickFilters(t *testing.T) {
+	server, _ := newBoardServer(t, " AND (assignee = currentUser())")
+	source := BoardSource{Client: newTestClient(t, server.URL), BoardID: 7}
+	got, err := source.Board(t.Context(), []int{3, 99})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []board.QuickFilter{
+		{ID: 5, Name: "Bugs", Description: "Only bugs"},
+		{ID: 3, Name: "Only my issues", Active: true},
+	}
+	if !slices.Equal(got.QuickFilters, want) {
+		t.Errorf("quick filters = %+v, want %+v", got.QuickFilters, want)
 	}
 }
 

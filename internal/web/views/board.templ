@@ -9,14 +9,40 @@ import (
 
 templ BoardPage(boardData board.Board, collapsed map[string]bool) {
 	@layout(fmt.Sprintf("%s · Dashboard for Jira", boardData.Name)) {
-		<header class="flex items-center gap-4 border-b border-line bg-surface px-6 py-3">
-			<h1 class="text-lg font-semibold">{ boardData.Name }</h1>
-		</header>
-		<main class="min-h-0 flex-1 overflow-auto">
-			@boardView(boardData, collapsed)
-		</main>
+		<div x-data="search" class="contents">
+			<header class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-surface px-6 py-3">
+				<h1 class="text-lg font-semibold">{ boardData.Name }</h1>
+				@filterBar(boardData)
+			</header>
+			<main id={ boardID } class="min-h-0 flex-1 overflow-auto transition-opacity [&.htmx-request]:opacity-50">
+				@BoardView(boardData, collapsed)
+			</main>
+		</div>
 		<script>
 			document.addEventListener("alpine:init", () => {
+				Alpine.data("search", () => ({
+					query: "",
+					// shows tells whether a card's data-search text holds every word of the query.
+					shows(card) {
+						const text = card.search.toLowerCase();
+						return this.query.toLowerCase().split(/\s+/).every((word) => text.includes(word));
+					},
+					shownIn(element) {
+						return this.countShown(element.querySelectorAll("li[data-search]"));
+					},
+					shownInColumn(column) {
+						return this.countShown(document.querySelectorAll(`[data-column="${column}"] > li`));
+					},
+					countShown(cards) {
+						return [...cards].filter((card) => this.shows(card.dataset)).length;
+					},
+					// LINT.IfChange(issue_count)
+					issueCount(count) {
+						return count === 1 ? "1 issue" : `${count} issues`;
+					},
+					// LINT.ThenChange(//internal/web/views/issue_count.go:issue_count)
+				}));
+
 				Alpine.data("epics", () => ({
 					save(event) {
 						const epic = event.target.dataset.epic;
@@ -37,20 +63,28 @@ templ BoardPage(boardData board.Board, collapsed map[string]bool) {
 	}
 }
 
-templ boardView(boardData board.Board, collapsed map[string]bool) {
+// boardID is the id of the element in BoardPage that holds BoardView.
+const boardID = "board"
+
+// BoardView is the board below the page's header, which htmx swaps in when the quick filters change.
+templ BoardView(boardData board.Board, collapsed map[string]bool) {
 	<div class="w-max min-w-full px-6 pb-6" x-data="epics" @toggle.capture="save">
 		<div class="sticky top-0 z-10 flex gap-2 bg-page pt-4 pb-1">
 			for i, name := range boardData.Columns {
 				<h2 class="flex w-50 shrink-0 items-center justify-between rounded-lg bg-column px-2.5 py-1.5 text-xs font-semibold tracking-wide text-fg-muted uppercase">
 					{ name }
-					<span class="rounded-full bg-chip px-2 py-0.5 text-fg">
+					<span x-text={ fmt.Sprintf("shownInColumn(%d)", i) } class="rounded-full bg-chip px-2 py-0.5 text-fg">
 						{ strconv.Itoa(boardData.ColumnIssueCount(i)) }
 					</span>
 				</h2>
 			}
 		</div>
-		if len(boardData.Epics) == 0 {
+		if len(boardData.Epics) == 0 && activeCount(boardData.QuickFilters) > 0 {
+			<p class="mt-4 text-sm text-fg-muted">No issues match the quick filters.</p>
+		} else if len(boardData.Epics) == 0 {
 			<p class="mt-4 text-sm text-fg-muted">No issues on this board.</p>
+		} else {
+			<p x-show="shownIn(document) === 0" x-cloak class="mt-4 text-sm text-fg-muted">No issues match the search.</p>
 		}
 		for _, epic := range boardData.Epics {
 			@epicView(epic, collapsed[epicID(epic)])
@@ -60,7 +94,7 @@ templ boardView(boardData board.Board, collapsed map[string]bool) {
 
 // epicView uses <details> so epics collapse and expand without JavaScript.
 templ epicView(epic board.Epic, collapsed bool) {
-	<details open?={ !collapsed } data-epic={ epicID(epic) } class="group mt-3">
+	<details open?={ !collapsed } data-epic={ epicID(epic) } x-show="shownIn($el) > 0" class="group mt-3">
 		<summary class="sticky left-6 flex w-fit cursor-pointer list-none items-center gap-2 py-1 text-sm [&::-webkit-details-marker]:hidden">
 			<svg class="size-4 shrink-0 text-fg-muted transition-transform group-open:rotate-90" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				<path d="M6 3.5 10.5 8 6 12.5"></path>
@@ -72,13 +106,13 @@ templ epicView(epic board.Epic, collapsed bool) {
 				<a href={ templ.URL(epic.URL) } target="_blank" rel="noopener noreferrer" class="font-mono text-xs text-fg-muted hover:underline">{ epic.Key }</a>
 				<span class="font-medium">{ epic.Summary }</span>
 			}
-			<span class="text-fg-muted">{ issueCount(epic.IssueCount()) }</span>
+			<span x-text="issueCount(shownIn($el.closest('details')))" class="text-fg-muted">{ issueCount(epic.IssueCount()) }</span>
 		</summary>
 		<div class="mt-1 flex gap-2">
-			for _, issues := range epic.Cells {
-				<ul class="flex min-h-10 w-50 shrink-0 flex-col gap-1.5 rounded-lg bg-column p-1.5">
+			for i, issues := range epic.Cells {
+				<ul data-column={ strconv.Itoa(i) } class="flex min-h-10 w-50 shrink-0 flex-col gap-1.5 rounded-lg bg-column p-1.5">
 					for _, issue := range issues {
-						<li>
+						<li x-show="shows($el.dataset)" data-search={ fmt.Sprintf("%s %s", issue.Key, issue.Summary) }>
 							@card(issue)
 						</li>
 					}
@@ -134,11 +168,4 @@ func epicClass(color string) string {
 	default:
 		return "bg-epic"
 	}
-}
-
-func issueCount(count int) string {
-	if count == 1 {
-		return "1 issue"
-	}
-	return fmt.Sprintf("%d issues", count)
 }

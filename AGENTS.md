@@ -8,6 +8,7 @@ This file adds only what agents need on top of it.
 
 - `internal/board` is the dashboard's own model of a board.
   `internal/jira` builds it from Jira's responses (`BoardSource`, mapped in `epics.go`), and `internal/web` renders it, knowing Jira only through its `BoardSource` interface: keep Jira's types out of `web` and `views`.
+- The dashboard mirrors the board as it is set up in Jira. When a feature has a counterpart in the board's settings, such as columns or quick filters, take it from Jira rather than designing a dashboard-only version.
 - Jira returns only the issue fields a request names: to show a new field, also add it to `boardFields` in `internal/jira/board.go`.
 - Custom field IDs differ on every Jira site: look them up by schema type, as `CustomFields` in `internal/jira/endpoints.go` does, and never hard-code a `customfield_NNNNN` ID.
 

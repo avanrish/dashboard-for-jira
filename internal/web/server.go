@@ -6,6 +6,7 @@ import (
 	"embed"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -19,7 +20,8 @@ import (
 var staticFiles embed.FS
 
 type BoardSource interface {
-	Board(ctx context.Context) (board.Board, error)
+	// Board loads the board with the quick filters whose IDs are in quickFilterIDs active.
+	Board(ctx context.Context, quickFilterIDs []int) (board.Board, error)
 }
 
 type server struct {
@@ -39,19 +41,42 @@ func NewHandler(boards BoardSource, logger *slog.Logger) http.Handler {
 
 func (s *server) handlePage(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
-	boardData, err := s.boards.Board(r.Context())
+	boardData, err := s.boards.Board(r.Context(), activeQuickFilters(r))
 	duration := time.Since(start).Round(time.Millisecond)
+
+	// htmx asks for only the board when the quick filters change.
+	partial := r.Header.Get("HX-Request-Type") == "partial"
+	w.Header().Add("Vary", "HX-Request-Type")
 	switch {
 	case r.Context().Err() != nil:
 		s.logger.InfoContext(r.Context(), "the browser left before the board loaded", "duration", duration)
 	case err != nil:
 		s.logger.ErrorContext(r.Context(), "loading the board", "duration", duration, "err", err)
 		// Not 502: templ's dev proxy retries those for minutes, taking them for a restarting server.
-		s.render(w, r, http.StatusInternalServerError, views.ErrorPage(err.Error()))
+		if partial {
+			s.render(w, r, http.StatusInternalServerError, views.BoardError(err.Error()))
+		} else {
+			s.render(w, r, http.StatusInternalServerError, views.ErrorPage(err.Error()))
+		}
 	default:
 		s.logger.InfoContext(r.Context(), "loaded the board", "duration", duration)
-		s.render(w, r, http.StatusOK, views.BoardPage(boardData, collapsedEpics(r)))
+		if partial {
+			s.render(w, r, http.StatusOK, views.BoardView(boardData, collapsedEpics(r)))
+		} else {
+			s.render(w, r, http.StatusOK, views.BoardPage(boardData, collapsedEpics(r)))
+		}
 	}
+}
+
+// activeQuickFilters reads the IDs of the quick filters to apply from the page's address, such as ?quickFilter=3&quickFilter=7.
+func activeQuickFilters(r *http.Request) []int {
+	var ids []int
+	for _, value := range r.URL.Query()[views.QuickFilterParam] {
+		if id, err := strconv.Atoi(value); err == nil {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
 
 func collapsedEpics(r *http.Request) map[string]bool {

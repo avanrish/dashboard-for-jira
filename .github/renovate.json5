@@ -38,6 +38,18 @@
       depNameTemplate: 'alpinejs',
       datasourceTemplate: 'npm',
     },
+    {
+      customType: 'regex',
+      managerFilePatterns: [
+        'internal/web/views/*.templ',
+        'internal/web/views/*_templ.go',
+      ],
+      matchStrings: [
+        'htmx-(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.min\\.js',
+      ],
+      depNameTemplate: 'htmx.org',
+      datasourceTemplate: 'npm',
+    },
   ],
   packageRules: [
     {
@@ -46,6 +58,14 @@
       ],
       prBodyNotes: [
         'Renovate only bumps the reference. Replace the vendored file before merging:\n\n```sh\ncurl -fsSL -o internal/web/static/vendor/alpine-{{{newVersion}}}.min.js https://cdn.jsdelivr.net/npm/alpinejs@{{{newVersion}}}/dist/cdn.min.js\nrm internal/web/static/vendor/alpine-{{{currentVersion}}}.min.js\n```',
+      ],
+    },
+    {
+      matchDepNames: [
+        'htmx.org',
+      ],
+      prBodyNotes: [
+        'Renovate only bumps the reference. Replace the vendored file before merging:\n\n```sh\ncurl -fsSL -o internal/web/static/vendor/htmx-{{{newVersion}}}.min.js https://cdn.jsdelivr.net/npm/htmx.org@{{{newVersion}}}/dist/htmx.min.js\nrm internal/web/static/vendor/htmx-{{{currentVersion}}}.min.js\n```',
       ],
     },
     {

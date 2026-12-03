@@ -92,3 +92,10 @@
     --color-done-soft: oklch(26.6% 0.065 152.934); /* green-950 */
   }
 }
+
+/* Alpine.js removes x-cloak once it has set an element up, so elements it shows only sometimes start hidden. */
+@layer base {
+  [x-cloak] {
+    display: none !important;
+  }
+}
