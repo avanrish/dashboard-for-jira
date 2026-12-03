@@ -79,7 +79,7 @@ templ BoardView(boardData board.Board, collapsed map[string]bool) {
 				</h2>
 			}
 		</div>
-		if len(boardData.Epics) == 0 && anyActive(boardData.QuickFilters) {
+		if len(boardData.Epics) == 0 && activeCount(boardData.QuickFilters) > 0 {
 			<p class="mt-4 text-sm text-fg-muted">No issues match the quick filters.</p>
 		} else if len(boardData.Epics) == 0 {
 			<p class="mt-4 text-sm text-fg-muted">No issues on this board.</p>

@@ -175,7 +175,7 @@ func BoardView(boardData board.Board, collapsed map[string]bool) templ.Component
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if len(boardData.Epics) == 0 && anyActive(boardData.QuickFilters) {
+		if len(boardData.Epics) == 0 && activeCount(boardData.QuickFilters) > 0 {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<p class=\"mt-4 text-sm text-fg-muted\">No issues match the quick filters.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
