@@ -13,7 +13,7 @@ import (
 	"github.com/avanrish/dashboard-for-jira/internal/board"
 )
 
-// boardCacheTTL is how long a board reuses what changes rarely: its settings, the site's fields,
+// boardCacheTTL is how long a board reuses what changes rarely: its settings and quick filters, the site's fields,
 // and the subtasks' parents and the epics' order and colours.
 const boardCacheTTL = 5 * time.Minute
 
@@ -28,18 +28,32 @@ type BoardSource struct {
 	BoardID int
 }
 
-func (s BoardSource) Board(ctx context.Context) (board.Board, error) {
+// Board shows only the issues that match every quick filter whose ID is in quickFilterIDs, as Jira does;
+// IDs of filters the board does not have are ignored.
+func (s BoardSource) Board(ctx context.Context, quickFilterIDs []int) (board.Board, error) {
 	var configuration BoardConfiguration
 	var customFields CustomFields
-	var configurationErr, customFieldsErr error
+	var quickFilters []QuickFilter
+	var configurationErr, customFieldsErr, quickFiltersErr error
 	var wait sync.WaitGroup
 	cached := RequestOptions{CacheTTL: boardCacheTTL}
 	wait.Go(func() { configuration, configurationErr = s.Client.BoardConfiguration(ctx, s.BoardID, cached) })
 	wait.Go(func() { customFields, customFieldsErr = s.Client.CustomFields(ctx, cached) })
+	wait.Go(func() { quickFilters, quickFiltersErr = s.Client.QuickFilters(ctx, s.BoardID, cached) })
 	wait.Wait()
-	// An expired token or a wrong site fails both requests the same way, so report only the first error.
-	if err := cmp.Or(configurationErr, customFieldsErr); err != nil {
+	// An expired token or a wrong site fails every request the same way, so report only the first error.
+	if err := cmp.Or(configurationErr, customFieldsErr, quickFiltersErr); err != nil {
 		return board.Board{}, fmt.Errorf("loading the settings of board %d: %w", s.BoardID, err)
+	}
+
+	boardQuickFilters := make([]board.QuickFilter, len(quickFilters))
+	var quickFilterJQL string
+	for i, filter := range quickFilters {
+		active := slices.Contains(quickFilterIDs, filter.ID)
+		boardQuickFilters[i] = board.QuickFilter{ID: filter.ID, Name: filter.Name, Description: filter.Description, Active: active}
+		if active {
+			quickFilterJQL += fmt.Sprintf(" AND (%s)", filter.JQL)
+		}
 	}
 
 	columns := configuration.ColumnConfig.Columns
@@ -55,10 +69,12 @@ func (s BoardSource) Board(ctx context.Context) (board.Board, error) {
 		}
 	}
 	if len(statusIDs) == 0 {
-		return buildBoard(configuration.Name, columns, nil, nil, nil, customFields, s.Client.IssueURL), nil
+		result := buildBoard(configuration.Name, columns, nil, nil, nil, customFields, s.Client.IssueURL)
+		result.QuickFilters = boardQuickFilters
+		return result, nil
 	}
 
-	jql := fmt.Sprintf("status in (%s) AND (%s)", strings.Join(statusIDs, ", "), recentlyDone)
+	jql := fmt.Sprintf("status in (%s) AND (%s)%s", strings.Join(statusIDs, ", "), recentlyDone, quickFilterJQL)
 	if configuration.SubQuery.Query != "" {
 		jql = fmt.Sprintf("(%s) AND %s", configuration.SubQuery.Query, jql)
 	}
@@ -98,5 +114,7 @@ func (s BoardSource) Board(ctx context.Context) (board.Board, error) {
 			return board.Board{}, fmt.Errorf("ordering the epics of board %d: %w", s.BoardID, err)
 		}
 	}
-	return buildBoard(configuration.Name, columns, issues, epics, rankedEpics, customFields, s.Client.IssueURL), nil
+	result := buildBoard(configuration.Name, columns, issues, epics, rankedEpics, customFields, s.Client.IssueURL)
+	result.QuickFilters = boardQuickFilters
+	return result, nil
 }

@@ -12,10 +12,10 @@ templ BoardPage(boardData board.Board, collapsed map[string]bool) {
 		<div x-data="search" class="contents">
 			<header class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-surface px-6 py-3">
 				<h1 class="text-lg font-semibold">{ boardData.Name }</h1>
-				@filterBar()
+				@filterBar(boardData)
 			</header>
-			<main class="min-h-0 flex-1 overflow-auto">
-				@boardView(boardData, collapsed)
+			<main id={ boardID } class="min-h-0 flex-1 overflow-auto transition-opacity [&.htmx-request]:opacity-50">
+				@BoardView(boardData, collapsed)
 			</main>
 		</div>
 		<script>
@@ -63,7 +63,11 @@ templ BoardPage(boardData board.Board, collapsed map[string]bool) {
 	}
 }
 
-templ boardView(boardData board.Board, collapsed map[string]bool) {
+// boardID is the id of the element in BoardPage that holds BoardView.
+const boardID = "board"
+
+// BoardView is the board below the page's header, which htmx swaps in when the quick filters change.
+templ BoardView(boardData board.Board, collapsed map[string]bool) {
 	<div class="w-max min-w-full px-6 pb-6" x-data="epics" @toggle.capture="save">
 		<div class="sticky top-0 z-10 flex gap-2 bg-page pt-4 pb-1">
 			for i, name := range boardData.Columns {
@@ -75,7 +79,9 @@ templ boardView(boardData board.Board, collapsed map[string]bool) {
 				</h2>
 			}
 		</div>
-		if len(boardData.Epics) == 0 {
+		if len(boardData.Epics) == 0 && anyActive(boardData.QuickFilters) {
+			<p class="mt-4 text-sm text-fg-muted">No issues match the quick filters.</p>
+		} else if len(boardData.Epics) == 0 {
 			<p class="mt-4 text-sm text-fg-muted">No issues on this board.</p>
 		} else {
 			<p x-show="shownIn(document) === 0" x-cloak class="mt-4 text-sm text-fg-muted">No issues match the search.</p>

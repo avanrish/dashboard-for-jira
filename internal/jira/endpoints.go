@@ -1,10 +1,13 @@
 package jira
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -28,6 +31,28 @@ func (c *Client) BoardConfiguration(ctx context.Context, boardID int, options Re
 	var configuration BoardConfiguration
 	err := c.get(ctx, fmt.Sprintf("/rest/agile/1.0/board/%d/configuration", boardID), nil, &configuration, options)
 	return configuration, err
+}
+
+// QuickFilters returns the board's quick filters in the order the board shows them, following every page.
+func (c *Client) QuickFilters(ctx context.Context, boardID int, options RequestOptions) ([]QuickFilter, error) {
+	var filters []QuickFilter
+	for {
+		var page struct {
+			Values []QuickFilter `json:"values"`
+			IsLast bool          `json:"isLast"`
+		}
+		query := url.Values{"startAt": {strconv.Itoa(len(filters))}}
+		if err := c.get(ctx, fmt.Sprintf("/rest/agile/1.0/board/%d/quickfilter", boardID), query, &page, options); err != nil {
+			return nil, err
+		}
+		filters = append(filters, page.Values...)
+		if page.IsLast || len(page.Values) == 0 {
+			break
+		}
+	}
+
+	slices.SortStableFunc(filters, func(a, b QuickFilter) int { return cmp.Compare(a.Position, b.Position) })
+	return filters, nil
 }
 
 func (c *Client) CustomFields(ctx context.Context, options RequestOptions) (CustomFields, error) {

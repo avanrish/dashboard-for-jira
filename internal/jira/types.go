@@ -14,6 +14,14 @@ type BoardConfiguration struct {
 	} `json:"subQuery"`
 }
 
+type QuickFilter struct {
+	ID          int    `json:"id"`
+	Name        string `json:"name"`
+	JQL         string `json:"jql"`
+	Description string `json:"description"`
+	Position    int    `json:"position"`
+}
+
 type BoardColumn struct {
 	Name     string `json:"name"`
 	Statuses []struct {

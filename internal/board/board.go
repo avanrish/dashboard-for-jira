@@ -2,9 +2,18 @@
 package board
 
 type Board struct {
-	Name    string
-	Columns []string
-	Epics   []Epic // one per epic, then one without a Key for issues that have no epic
+	Name         string
+	Columns      []string
+	Epics        []Epic // one per epic, then one without a Key for issues that have no epic
+	QuickFilters []QuickFilter
+}
+
+// QuickFilter is a filter set up on the board in Jira. While it is active, the board shows only the issues it matches.
+type QuickFilter struct {
+	ID          int
+	Name        string
+	Description string
+	Active      bool
 }
 
 // Epic holds the issues of one epic, split by column.
