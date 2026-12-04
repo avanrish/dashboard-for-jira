@@ -4,7 +4,7 @@
     'helpers:pinGitHubActionDigests',
   ],
   schedule: [
-    'before 5am on the first day of the month',
+    'before 5am on monday',
   ],
   minimumReleaseAge: '3 days',
   minimumReleaseAgeBehaviour: 'timestamp-required',
