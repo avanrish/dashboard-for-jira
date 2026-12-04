@@ -52,6 +52,17 @@ templ flagIcon() {
 	</span>
 }
 
+templ teamIcon() {
+	<span title="Team" role="img" aria-label="Team" class="shrink-0">
+		<svg class="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<circle cx="6" cy="5.5" r="2.25"></circle>
+			<path d="M2 13.5c0-2.2 1.8-4 4-4s4 1.8 4 4"></path>
+			<path d="M10.5 3.35a2.25 2.25 0 0 1 0 4.3"></path>
+			<path d="M12 9.85c1.2.55 2 1.85 2 3.65"></path>
+		</svg>
+	</span>
+}
+
 // subtaskProgress shows how many of a parent's subtasks are done.
 templ subtaskProgress(done, total int) {
 	<span title={ fmt.Sprintf("Subtasks done: %d of %d", done, total) } class="flex shrink-0 items-center gap-0.5 whitespace-nowrap">
