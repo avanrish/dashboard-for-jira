@@ -14,6 +14,9 @@ templ card(issue board.Issue) {
 		<div class="mt-1.5 flex items-center gap-1.5 text-xs text-fg-muted">
 			@typeIcon(issue.Type)
 			<span class="font-mono whitespace-nowrap">{ issue.Key }</span>
+			if issue.SubtaskCount > 0 {
+				@subtaskProgress(issue.SubtasksDone, issue.SubtaskCount)
+			}
 			if issue.Flagged {
 				@flagIcon()
 			}

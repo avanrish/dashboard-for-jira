@@ -82,7 +82,8 @@ func buildBoard(
 
 	boardEpics := make(map[string]*board.Epic)
 	var epicIDs []string
-	withoutEpic := &board.Epic{Cells: make([][]board.Issue, len(columns))}
+	withoutEpic := &board.Epic{}
+	cells := make(map[*board.Epic][][]board.Issue)
 	for _, issue := range issues {
 		column, onBoard := columnOfStatus[issue.Fields.Status.ID]
 		if !onBoard || issue.Fields.IssueType.HierarchyLevel == epicLevel {
@@ -95,13 +96,22 @@ func buildBoard(
 				epic = &board.Epic{
 					Key: parent.Key, Summary: parent.Fields.Summary, URL: issueURL(parent.Key),
 					Color: colorOfEpic[parent.ID],
-					Cells: make([][]board.Issue, len(columns)),
 				}
 				boardEpics[parent.ID] = epic
 				epicIDs = append(epicIDs, parent.ID)
 			}
 		}
-		epic.Cells[column] = append(epic.Cells[column], cardOf(issue, customFields.Team, issueURL))
+		if cells[epic] == nil {
+			cells[epic] = make([][]board.Issue, len(columns))
+		}
+		cells[epic][column] = append(cells[epic][column], cardOf(issue, customFields.Team, issueURL))
+	}
+
+	for epic, issues := range cells {
+		epic.Cells = make([][]board.Group, len(columns))
+		for column, cell := range issues {
+			epic.Cells[column] = board.GroupSubtasks(cell)
+		}
 	}
 
 	position := func(epicID string) int {
@@ -158,6 +168,17 @@ func cardOf(issue Issue, teamField string, issueURL func(key string) string) boa
 	}
 	if issue.Fields.Priority != nil {
 		card.Priority = issue.Fields.Priority.Name
+	}
+	if parent := issue.Fields.Parent; parent != nil && parent.Fields.IssueType.HierarchyLevel < epicLevel {
+		card.Parent = board.Parent{
+			Key: parent.Key, Summary: parent.Fields.Summary, Type: parent.Fields.IssueType.Name, URL: issueURL(parent.Key),
+		}
+	}
+	card.SubtaskCount = len(issue.Fields.Subtasks)
+	for _, subtask := range issue.Fields.Subtasks {
+		if subtask.Fields.Status.StatusCategory.Key == "done" {
+			card.SubtasksDone++
+		}
 	}
 	if issue.Fields.Assignee != nil {
 		card.Assignee = issue.Fields.Assignee.DisplayName

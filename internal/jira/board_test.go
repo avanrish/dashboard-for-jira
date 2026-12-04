@@ -26,12 +26,17 @@ const configurationJSON = `{
 	"subQuery": {"query": "fixVersion is EMPTY"}
 }`
 
-// The first page holds an epic with an issue, an epic without one, a story in the first epic, and a bug without an epic.
+// The first page holds an epic with an issue, an epic without one, a story in the first epic with two subtasks,
+// and a bug without an epic.
 const firstIssuePageJSON = `{"nextPageToken": "page-2", "issues": [
 	{"key": "DASH-1", "fields": {"summary": "Auth revamp", "status": {"id": "3"}, "issuetype": {"name": "Epic", "hierarchyLevel": 1}}},
 	{"key": "DASH-10", "fields": {"summary": "Empty epic", "status": {"id": "1"}, "issuetype": {"name": "Epic", "hierarchyLevel": 1}}},
 	{"key": "DASH-2", "fields": {"summary": "Add SSO", "status": {"id": "1"}, "issuetype": {"name": "Story", "hierarchyLevel": 0},
-		"parent": {"id": "101", "key": "DASH-1", "fields": {"summary": "Auth revamp", "issuetype": {"name": "Epic", "hierarchyLevel": 1}}}}},
+		"parent": {"id": "101", "key": "DASH-1", "fields": {"summary": "Auth revamp", "issuetype": {"name": "Epic", "hierarchyLevel": 1}}},
+		"subtasks": [
+			{"key": "DASH-4", "fields": {"status": {"id": "3", "statusCategory": {"key": "indeterminate"}}}},
+			{"key": "DASH-11", "fields": {"status": {"id": "5", "statusCategory": {"key": "done"}}}}
+		]}},
 	{"key": "DASH-3", "fields": {"summary": "Fix login", "status": {"id": "5", "name": "Done", "statusCategory": {"key": "done"}}, "issuetype": {"name": "Bug", "hierarchyLevel": 0},
 		"priority": {"name": "High"}, "assignee": {"displayName": "Ada Lovelace"}, "customfield_10001": {"id": "36885b3c", "name": "Platform"},
 		"flagged": true}}
@@ -80,7 +85,7 @@ func newBoardServer(t *testing.T, quickFilterJQL string) (*httptest.Server, func
 		if email, token, _ := r.BasicAuth(); email != "ada@example.com" || token != "test-token" {
 			t.Errorf("basic auth = %q, %q", email, token)
 		}
-		if got, want := r.URL.Query().Get("fields"), "summary,status,issuetype,priority,assignee,parent,flagged,customfield_10001"; got != want {
+		if got, want := r.URL.Query().Get("fields"), "summary,status,issuetype,priority,assignee,parent,subtasks,flagged,customfield_10001"; got != want {
 			t.Errorf("fields = %q, want %q", got, want)
 		}
 		// The backlog's status 10 is left out.
@@ -149,9 +154,10 @@ func TestBoardGroupsIssuesByEpic(t *testing.T) {
 		epics = append(epics, describeEpic(epic))
 	}
 	// Epics follow their rank, and the empty epic DASH-10 is left out.
+	// The subtasks' parents are in another column, so the subtasks form groups of their own.
 	wantEpics := []string{
-		"DASH-9 Speed up CI: [DASH-5] [DASH-7] []",
-		"DASH-1 Auth revamp: [DASH-2] [DASH-4] []",
+		"DASH-9 Speed up CI: [DASH-5] [{DASH-7}] []",
+		"DASH-1 Auth revamp: [DASH-2] [{DASH-4}] []",
 		" : [] [] [DASH-3]",
 	}
 	if !slices.Equal(epics, wantEpics) {
@@ -168,8 +174,23 @@ func TestBoardGroupsIssuesByEpic(t *testing.T) {
 		Key: "DASH-3", Summary: "Fix login", Type: "Bug", Status: "Done", StatusCategory: board.Done,
 		Priority: "High", Assignee: "Ada Lovelace", Team: "Platform", Flagged: true, URL: cardURL,
 	}
-	if card := got.Epics[2].Cells[2][0]; card != wantCard {
-		t.Errorf("card = %+v, want %+v", card, wantCard)
+	if card := got.Epics[2].Cells[2][0].Issue; *card != wantCard {
+		t.Errorf("card = %+v, want %+v", *card, wantCard)
+	}
+
+	if story := got.Epics[1].Cells[0][0].Issue; story.SubtaskCount != 2 || story.SubtasksDone != 1 {
+		t.Errorf("DASH-2 has %d of %d subtasks done, want 1 of 2", story.SubtasksDone, story.SubtaskCount)
+	}
+	parentURL, err := url.JoinPath(server.URL, "browse", "DASH-2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantParent := board.Parent{Key: "DASH-2", Summary: "Add SSO", Type: "Story", URL: parentURL}
+	if parent := got.Epics[1].Cells[1][0].Subtasks[0].Parent; parent != wantParent {
+		t.Errorf("DASH-4's parent = %+v, want %+v", parent, wantParent)
+	}
+	if story := got.Epics[1].Cells[0][0].Issue; story.Parent != (board.Parent{}) {
+		t.Errorf("DASH-2's parent = %+v, want none, since its parent is an epic", story.Parent)
 	}
 }
 
@@ -235,12 +256,28 @@ func TestBoardAppliesQuickFilters(t *testing.T) {
 
 func describeEpic(epic board.Epic) string {
 	var cells []string
-	for _, issues := range epic.Cells {
-		var keys []string
-		for _, issue := range issues {
-			keys = append(keys, issue.Key)
-		}
-		cells = append(cells, fmt.Sprintf("[%s]", strings.Join(keys, " ")))
+	for _, groups := range epic.Cells {
+		cells = append(cells, fmt.Sprintf("[%s]", describeGroups(groups)))
 	}
 	return fmt.Sprintf("%s %s: %s", epic.Key, epic.Summary, strings.Join(cells, " "))
+}
+
+// describeGroups lists a cell's issues by key, with each group's subtasks in braces after their parent.
+func describeGroups(groups []board.Group) string {
+	var described []string
+	for _, group := range groups {
+		var text string
+		if group.Issue != nil {
+			text = group.Issue.Key
+		}
+		if len(group.Subtasks) > 0 {
+			var keys []string
+			for _, subtask := range group.Subtasks {
+				keys = append(keys, subtask.Key)
+			}
+			text += fmt.Sprintf("{%s}", strings.Join(keys, " "))
+		}
+		described = append(described, text)
+	}
+	return strings.Join(described, " ")
 }

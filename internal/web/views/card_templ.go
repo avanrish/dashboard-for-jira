@@ -204,6 +204,12 @@ func card(issue board.Issue) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
+		if issue.SubtaskCount > 0 {
+			templ_7745c5c3_Err = subtaskProgress(issue.SubtasksDone, issue.SubtaskCount).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
 		if issue.Flagged {
 			templ_7745c5c3_Err = flagIcon().Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
