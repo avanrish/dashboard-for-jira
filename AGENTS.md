@@ -1,8 +1,6 @@
-# Instructions for AI agents
+# Agent instructions
 
-`README.md` is written for people and is part of these instructions: read it before starting a task.
-It covers installing and configuring the app, the project structure, the development commands and which to run after a change, and how the web UI is built and styled.
-This file adds only what agents need on top of it.
+For the project layout, development commands, and how the web UI is built and styled, read the [Project structure](README.md#project-structure), [Commands](README.md#commands), and [Web UI](README.md#web-ui) sections of README.md. The rest of the README is written for people; skip it unless the task needs it.
 
 ## Architecture
 
@@ -14,13 +12,18 @@ This file adds only what agents need on top of it.
 
 ## CI
 
-CI also runs checks that `mise run lint` does not: `typos`, `ifttt-lint`, and `gitleaks`. Their tools are pinned in `mise.ci.toml`; install them with `MISE_ENV=ci mise install`, then run `typos` and `ifttt-lint --vcs git --diff main...HEAD` before pushing.
+<!-- LINT.IfChange(checks) -->
+CI also runs checks that `mise run lint` does not: `typos`, `ifttt-lint`, and `gitleaks`. Their tools are pinned in `mise.ci.toml`, which mise loads only when `MISE_ENV=ci` is set, so prefix every command with it: install with `MISE_ENV=ci mise install`, then run `MISE_ENV=ci typos` and `MISE_ENV=ci ifttt-lint --vcs git --diff main...HEAD` before pushing.
+<!-- LINT.ThenChange(//mise.toml:lint_task) -->
 In a jj repository, keep `--vcs git` as CI does, since ifttt-lint's jj mode reports a file as missing when one commit renames it and a later one changes it.
 Git's `HEAD` is `@-` there, so when `@` holds the work to check, replace `HEAD` with `$(jj log -r @ --no-graph -T commit_id)`.
 CI runs tests on Linux.
 
+GitHub requires the `CI`, `Audit`, and `Lint Commits` checks, and the `golangci-lint` and `zizmor` code scanning results. `CI` and `Audit` are aggregate jobs, so add any new job to the `needs` list of its workflow's aggregate job, and don't rename those three jobs. zizmor audits the workflows in CI, so follow the existing jobs: pin actions to a commit SHA with a version comment, and check out with `persist-credentials: false`.
+
 ## Configuration
 
+The settings, their environment variables, and where they are stored are described under [Configuration](README.md#configuration).
 `internal/configure/` holds the prompts of `dashboard-for-jira configure` and `start`; both check the settings with Jira before saving them.
 The API token is read and saved through `github.com/zalando/go-keyring`.
 Tests must not touch the real password store or settings file: call `keyring.MockInit()` in any test that reads or saves a token, and keep `config.json` under `t.TempDir()`.
@@ -34,6 +37,7 @@ Tests that load settings must also clear `JIRA_SITE`, `JIRA_EMAIL`, `JIRA_API_TO
 - Use narrow `LINT.IfChange` / `LINT.ThenChange` directives when duplicated cross-file content must stay in sync and cannot be eliminated.
   Write targets as repository-root paths starting with `//` (e.g. `//mise.toml:go_version`); ifttt-lint enforces them in CI.
   Put them inside the declaration they guard, around only the lines that must stay in sync; placed directly above a declaration, Go reads them as its doc comment.
+- Don't repeat README.md in AGENTS.md. When agents need something from the README, link the specific sections rather than the whole file, since most of the README is written for people.
 - Prefer building strings from parts with `fmt.Sprintf`, and errors with `fmt.Errorf`, over joining them with `+`; this includes expressions in `.templ` files.
   Appending a piece to a string with `+=` is fine.
   Prefer building URLs with `net/url` (`url.URL`, `JoinPath`, `url.Values`).
