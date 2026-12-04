@@ -13,8 +13,9 @@ import (
 
 // Types of custom fields the board shows. Their IDs differ on every site.
 const (
-	teamFieldType       = "com.atlassian.teams:rm-teams-custom-field-team"
-	issueColorFieldType = "com.pyxis.greenhopper.jira:jsw-issue-color" // an epic's colour
+	teamFieldType       = "com.atlassian.jira.plugin.system.customfieldtypes:atlassian-team"
+	oldTeamFieldType    = "com.atlassian.teams:rm-teams-custom-field-team" // before Atlassian renamed the type
+	issueColorFieldType = "com.pyxis.greenhopper.jira:jsw-issue-color"     // an epic's colour
 )
 
 // Myself returns the display name of the user the client signs in as, which checks the email address and API token.
@@ -68,7 +69,7 @@ func (c *Client) CustomFields(ctx context.Context, options RequestOptions) (Cust
 	var found CustomFields
 	for _, field := range fields {
 		switch {
-		case field.Schema.Custom == teamFieldType && found.Team == "":
+		case (field.Schema.Custom == teamFieldType || field.Schema.Custom == oldTeamFieldType) && found.Team == "":
 			found.Team = field.ID
 		case field.Schema.Custom == issueColorFieldType && found.IssueColor == "":
 			found.IssueColor = field.ID

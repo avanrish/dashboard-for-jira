@@ -77,7 +77,7 @@ func newBoardServer(t *testing.T, quickFilterJQL string) (*httptest.Server, func
 	mux.HandleFunc("GET /rest/api/3/field", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, `[
 			{"id": "summary", "schema": {"type": "string", "system": "summary"}},
-			{"id": "customfield_10001", "schema": {"type": "any", "custom": "com.atlassian.teams:rm-teams-custom-field-team"}},
+			{"id": "customfield_10001", "schema": {"type": "team", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:atlassian-team"}},
 			{"id": "customfield_10002", "schema": {"type": "string", "custom": "com.pyxis.greenhopper.jira:jsw-issue-color"}}
 		]`)
 	})
