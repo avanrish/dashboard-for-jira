@@ -31,7 +31,7 @@ templ BoardPage(boardData board.Board, collapsed map[string]bool) {
 						return this.countShown(element.querySelectorAll("li[data-search]"));
 					},
 					shownInColumn(column) {
-						return this.countShown(document.querySelectorAll(`[data-column="${column}"] > li`));
+						return this.countShown(document.querySelectorAll(`[data-column="${column}"] li[data-search]`));
 					},
 					countShown(cards) {
 						return [...cards].filter((card) => this.shows(card.dataset)).length;
@@ -109,17 +109,53 @@ templ epicView(epic board.Epic, collapsed bool) {
 			<span x-text="issueCount(shownIn($el.closest('details')))" class="text-fg-muted">{ issueCount(epic.IssueCount()) }</span>
 		</summary>
 		<div class="mt-1 flex gap-2">
-			for i, issues := range epic.Cells {
+			for i, groups := range epic.Cells {
 				<ul data-column={ strconv.Itoa(i) } class="flex min-h-10 w-50 shrink-0 flex-col gap-1.5 rounded-lg bg-column p-1.5">
-					for _, issue := range issues {
-						<li x-show="shows($el.dataset)" data-search={ fmt.Sprintf("%s %s", issue.Key, issue.Summary) }>
-							@card(issue)
-						</li>
+					for _, group := range groups {
+						if group.Issue != nil {
+							@cardItem(*group.Issue)
+						}
+						if len(group.Subtasks) > 0 {
+							@subtasks(group)
+						}
 					}
 				</ul>
 			}
 		</div>
 	</details>
+}
+
+templ cardItem(issue board.Issue) {
+	<li x-show="shows($el.dataset)" data-search={ fmt.Sprintf("%s %s", issue.Key, issue.Summary) }>
+		@card(issue)
+	</li>
+}
+
+// subtasks lists a group's subtasks on a rail below their parent's card,
+// or below a link to the parent when its card is in another cell or hidden by the search.
+templ subtasks(group board.Group) {
+	<li x-show="shownIn($el) > 0">
+		if group.Issue == nil {
+			@parentLink(group.Subtasks[0].Parent)
+		} else {
+			<div x-show="!shows($el.dataset)" x-cloak data-search={ fmt.Sprintf("%s %s", group.Issue.Key, group.Issue.Summary) }>
+				@parentLink(group.Subtasks[0].Parent)
+			</div>
+		}
+		<ul class="ml-1.5 flex flex-col gap-1.5 border-l-2 border-chip pl-1.5">
+			for _, subtask := range group.Subtasks {
+				@cardItem(subtask)
+			}
+		</ul>
+	</li>
+}
+
+templ parentLink(parent board.Parent) {
+	<a href={ templ.URL(parent.URL) } target="_blank" rel="noopener noreferrer" title={ parent.Summary } class="mb-1.5 flex items-center gap-1.5 px-0.5 text-xs text-fg-muted hover:text-fg">
+		@typeIcon(parent.Type)
+		<span class="font-mono whitespace-nowrap">{ parent.Key }</span>
+		<span class="truncate">{ parent.Summary }</span>
+	</a>
 }
 
 func epicID(epic board.Epic) string {

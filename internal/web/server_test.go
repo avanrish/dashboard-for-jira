@@ -78,9 +78,9 @@ func TestCollapsedEpicsRenderClosed(t *testing.T) {
 	source := fixedSource{
 		Columns: []string{"To Do"},
 		Epics: []board.Epic{
-			{Key: "ABC-1", Cells: [][]board.Issue{nil}},
-			{Key: "ABC-2", Cells: [][]board.Issue{nil}},
-			{Cells: [][]board.Issue{nil}},
+			{Key: "ABC-1", Cells: [][]board.Group{nil}},
+			{Key: "ABC-2", Cells: [][]board.Group{nil}},
+			{Cells: [][]board.Group{nil}},
 		},
 	}
 	tests := []struct {

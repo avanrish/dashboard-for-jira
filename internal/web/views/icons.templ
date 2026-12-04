@@ -1,5 +1,7 @@
 package views
 
+import "fmt"
+
 // typeIcon draws common issue types as a glyph on a coloured square; other types show their initials.
 templ typeIcon(issueType string) {
 	<span title={ issueType } role="img" aria-label={ issueType } class={ "flex size-4 shrink-0 items-center justify-center rounded-[3px]", typeClass(issueType) }>
@@ -47,6 +49,17 @@ templ flagIcon() {
 			<path d="M4 2.5v11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
 			<path d="M4 3h7.5L9.75 5.75 11.5 8.5H4z" fill="currentColor"></path>
 		</svg>
+	</span>
+}
+
+// subtaskProgress shows how many of a parent's subtasks are done.
+templ subtaskProgress(done, total int) {
+	<span title={ fmt.Sprintf("Subtasks done: %d of %d", done, total) } class="flex shrink-0 items-center gap-0.5 whitespace-nowrap">
+		<svg class="size-3.5" viewBox="0 0 12 12" aria-hidden="true">
+			<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" fill="none" stroke="currentColor" stroke-width="1.25"></rect>
+			<rect x="5" y="5" width="4.5" height="4.5" rx="1" fill="currentColor"></rect>
+		</svg>
+		{ fmt.Sprintf("%d/%d", done, total) }
 	</span>
 }
 

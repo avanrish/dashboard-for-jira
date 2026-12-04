@@ -36,14 +36,8 @@ type Issue struct {
 }
 
 type IssueFields struct {
-	Summary string `json:"summary"`
-	Status  struct {
-		ID             string `json:"id"`
-		Name           string `json:"name"`
-		StatusCategory struct {
-			Key string `json:"key"` // new, indeterminate, or done
-		} `json:"statusCategory"`
-	} `json:"status"`
+	Summary   string    `json:"summary"`
+	Status    Status    `json:"status"`
 	IssueType IssueType `json:"issuetype"`
 	Priority  *struct {
 		Name string `json:"name"`
@@ -52,7 +46,12 @@ type IssueFields struct {
 		DisplayName string            `json:"displayName"`
 		AvatarURLs  map[string]string `json:"avatarUrls"` // by size, such as 48x48
 	} `json:"assignee"`
-	Parent *Parent `json:"parent"`
+	Parent   *Parent `json:"parent"`
+	Subtasks []struct {
+		Fields struct {
+			Status Status `json:"status"`
+		} `json:"fields"`
+	} `json:"subtasks"`
 	// Flagged is a field the board endpoints add, true when someone flagged the issue as blocked.
 	Flagged bool `json:"flagged"`
 	// All holds every returned field undecoded, for custom fields whose IDs differ between sites, such as Team.
@@ -65,6 +64,14 @@ func (f *IssueFields) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	return json.Unmarshal(data, &f.All)
+}
+
+type Status struct {
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	StatusCategory struct {
+		Key string `json:"key"` // new, indeterminate, or done
+	} `json:"statusCategory"`
 }
 
 type IssueType struct {
