@@ -7,7 +7,7 @@ committed = "1.1.12"
 # LINT.ThenChange(//.github/workflows/committed.yaml:committed_version)
 golangci-lint = "2.15.0"
 "go:golang.org/x/vuln/cmd/govulncheck" = { version = "1.9.0", depends = "go" }
-"aqua:tailwindlabs/tailwindcss" = "4.3.4"
+"aqua:tailwindlabs/tailwindcss" = "4.3.5"
 
 [tasks.fmt]
 description = "Format Go code"
