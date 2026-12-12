@@ -66,6 +66,10 @@ func BoardPage(boardData board.Board, collapsed map[string]bool) templ.Component
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
+			templ_7745c5c3_Err = refreshControl().Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "</header><main id=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -73,7 +77,7 @@ func BoardPage(boardData board.Board, collapsed map[string]bool) templ.Component
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(boardID).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 17, Col: 21}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 18, Col: 21}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 			if templ_7745c5c3_Err != nil {
@@ -87,7 +91,7 @@ func BoardPage(boardData board.Board, collapsed map[string]bool) templ.Component
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</main></div><script>\n\t\t\tdocument.addEventListener(\"alpine:init\", () => {\n\t\t\t\tAlpine.data(\"search\", () => ({\n\t\t\t\t\tquery: \"\",\n\t\t\t\t\t// shows tells whether a card's data-search text holds every word of the query.\n\t\t\t\t\tshows(card) {\n\t\t\t\t\t\tconst text = card.search.toLowerCase();\n\t\t\t\t\t\treturn this.query.toLowerCase().split(/\\s+/).every((word) => text.includes(word));\n\t\t\t\t\t},\n\t\t\t\t\tshownIn(element) {\n\t\t\t\t\t\treturn this.countShown(element.querySelectorAll(\"li[data-search]\"));\n\t\t\t\t\t},\n\t\t\t\t\tshownInColumn(column) {\n\t\t\t\t\t\treturn this.countShown(document.querySelectorAll(`[data-column=\"${column}\"] li[data-search]`));\n\t\t\t\t\t},\n\t\t\t\t\tcountShown(cards) {\n\t\t\t\t\t\treturn [...cards].filter((card) => this.shows(card.dataset)).length;\n\t\t\t\t\t},\n\t\t\t\t\t// LINT.IfChange(issue_count)\n\t\t\t\t\tissueCount(count) {\n\t\t\t\t\t\treturn count === 1 ? \"1 issue\" : `${count} issues`;\n\t\t\t\t\t},\n\t\t\t\t\t// LINT.ThenChange(//internal/web/views/issue_count.go:issue_count)\n\t\t\t\t}));\n\n\t\t\t\tAlpine.data(\"epics\", () => ({\n\t\t\t\t\tsave(event) {\n\t\t\t\t\t\tconst epic = event.target.dataset.epic;\n\t\t\t\t\t\t// LINT.IfChange(collapsed_epics_cookie)\n\t\t\t\t\t\tconst cookie = document.cookie.split(\"; \").find((c) => c.startsWith(\"collapsed_epics=\"));\n\t\t\t\t\t\tconst collapsed = new Set(cookie?.slice(\"collapsed_epics=\".length).split(\",\").filter(Boolean));\n\t\t\t\t\t\tif (event.target.open) {\n\t\t\t\t\t\t\tcollapsed.delete(epic);\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\tcollapsed.add(epic);\n\t\t\t\t\t\t}\n\t\t\t\t\t\tdocument.cookie = `collapsed_epics=${[...collapsed].join(\",\")}; Path=/; Max-Age=31536000; SameSite=Lax`;\n\t\t\t\t\t\t// LINT.ThenChange(//internal/web/server.go:collapsed_epics_cookie)\n\t\t\t\t\t},\n\t\t\t\t}));\n\t\t\t});\n\t\t</script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</main></div><script>\n\t\t\tdocument.addEventListener(\"alpine:init\", () => {\n\t\t\t\tAlpine.data(\"search\", () => ({\n\t\t\t\t\tquery: \"\",\n\t\t\t\t\t// shows tells whether a card's data-search text holds every word of the query.\n\t\t\t\t\tshows(card) {\n\t\t\t\t\t\tconst text = card.search.toLowerCase();\n\t\t\t\t\t\treturn this.query.toLowerCase().split(/\\s+/).every((word) => text.includes(word));\n\t\t\t\t\t},\n\t\t\t\t\tshownIn(element) {\n\t\t\t\t\t\treturn this.countShown(element.querySelectorAll(\"li[data-search]\"));\n\t\t\t\t\t},\n\t\t\t\t\tshownInColumn(column) {\n\t\t\t\t\t\treturn this.countShown(document.querySelectorAll(`[data-column=\"${column}\"] li[data-search]`));\n\t\t\t\t\t},\n\t\t\t\t\tcountShown(cards) {\n\t\t\t\t\t\treturn [...cards].filter((card) => this.shows(card.dataset)).length;\n\t\t\t\t\t},\n\t\t\t\t\t// LINT.IfChange(issue_count)\n\t\t\t\t\tissueCount(count) {\n\t\t\t\t\t\treturn count === 1 ? \"1 issue\" : `${count} issues`;\n\t\t\t\t\t},\n\t\t\t\t\t// LINT.ThenChange(//internal/web/views/issue_count.go:issue_count)\n\t\t\t\t}));\n\n\t\t\t\tconst relativeTime = new Intl.RelativeTimeFormat(undefined, { numeric: \"auto\" });\n\t\t\t\tconst dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: \"medium\", timeStyle: \"medium\" });\n\t\t\t\tAlpine.data(\"refresh\", () => ({\n\t\t\t\t\tloadedAt: Date.now(),\n\t\t\t\t\tnow: Date.now(),\n\t\t\t\t\tinit() {\n\t\t\t\t\t\tsetInterval(() => (this.now = Date.now()), 5000);\n\t\t\t\t\t},\n\t\t\t\t\tloaded() {\n\t\t\t\t\t\tthis.loadedAt = this.now = Date.now();\n\t\t\t\t\t},\n\t\t\t\t\tget updated() {\n\t\t\t\t\t\tconst seconds = Math.floor((this.now - this.loadedAt) / 1000);\n\t\t\t\t\t\tif (seconds < 60) {\n\t\t\t\t\t\t\treturn `Updated ${relativeTime.format(-seconds, \"second\")}`;\n\t\t\t\t\t\t}\n\t\t\t\t\t\tif (seconds < 3600) {\n\t\t\t\t\t\t\treturn `Updated ${relativeTime.format(-Math.floor(seconds / 60), \"minute\")}`;\n\t\t\t\t\t\t}\n\t\t\t\t\t\treturn `Updated ${relativeTime.format(-Math.floor(seconds / 3600), \"hour\")}`;\n\t\t\t\t\t},\n\t\t\t\t\tget loadedTime() {\n\t\t\t\t\t\treturn dateTime.format(this.loadedAt);\n\t\t\t\t\t},\n\t\t\t\t}));\n\n\t\t\t\tAlpine.data(\"epics\", () => ({\n\t\t\t\t\tsave(event) {\n\t\t\t\t\t\tconst epic = event.target.dataset.epic;\n\t\t\t\t\t\t// LINT.IfChange(collapsed_epics_cookie)\n\t\t\t\t\t\tconst cookie = document.cookie.split(\"; \").find((c) => c.startsWith(\"collapsed_epics=\"));\n\t\t\t\t\t\tconst collapsed = new Set(cookie?.slice(\"collapsed_epics=\".length).split(\",\").filter(Boolean));\n\t\t\t\t\t\tif (event.target.open) {\n\t\t\t\t\t\t\tcollapsed.delete(epic);\n\t\t\t\t\t\t} else {\n\t\t\t\t\t\t\tcollapsed.add(epic);\n\t\t\t\t\t\t}\n\t\t\t\t\t\tdocument.cookie = `collapsed_epics=${[...collapsed].join(\",\")}; Path=/; Max-Age=31536000; SameSite=Lax`;\n\t\t\t\t\t\t// LINT.ThenChange(//internal/web/server.go:collapsed_epics_cookie)\n\t\t\t\t\t},\n\t\t\t\t}));\n\t\t\t});\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -104,7 +108,7 @@ func BoardPage(boardData board.Board, collapsed map[string]bool) templ.Component
 // boardID is the id of the element in BoardPage that holds BoardView.
 const boardID = "board"
 
-// BoardView is the board below the page's header, which htmx swaps in when the quick filters change.
+// BoardView is the board below the page's header, which htmx swaps in when the quick filters change or the board refreshes.
 func BoardView(boardData board.Board, collapsed map[string]bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -122,7 +126,7 @@ func BoardView(boardData board.Board, collapsed map[string]bool) templ.Component
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<div class=\"w-max min-w-full px-6 pb-6\" x-data=\"epics\" @toggle.capture=\"save\"><div class=\"sticky top-0 z-10 flex gap-2 bg-page pt-4 pb-1\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<div class=\"w-max min-w-full px-6 pb-6\" x-data=\"epics\" x-init=\"$dispatch('board-loaded')\" @toggle.capture=\"save\"><div class=\"sticky top-0 z-10 flex gap-2 bg-page pt-4 pb-1\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -134,7 +138,7 @@ func BoardView(boardData board.Board, collapsed map[string]bool) templ.Component
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 75, Col: 11}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 102, Col: 11}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 			if templ_7745c5c3_Err != nil {
@@ -147,7 +151,7 @@ func BoardView(boardData board.Board, collapsed map[string]bool) templ.Component
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("shownInColumn(%d)", i)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 76, Col: 55}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 103, Col: 55}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 			if templ_7745c5c3_Err != nil {
@@ -160,7 +164,7 @@ func BoardView(boardData board.Board, collapsed map[string]bool) templ.Component
 			var templ_7745c5c3_Var8 string
 			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(strconv.Itoa(boardData.ColumnIssueCount(i)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 77, Col: 51}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 104, Col: 51}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {
@@ -240,7 +244,7 @@ func epicView(epic board.Epic, collapsed bool) templ.Component {
 		var templ_7745c5c3_Var10 string
 		templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(epicID(epic)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 97, Col: 55}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 124, Col: 55}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 		if templ_7745c5c3_Err != nil {
@@ -299,7 +303,7 @@ func epicView(epic board.Epic, collapsed bool) templ.Component {
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(epic.URL)).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 106, Col: 33}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 133, Col: 33}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 			if templ_7745c5c3_Err != nil {
@@ -312,7 +316,7 @@ func epicView(epic board.Epic, collapsed bool) templ.Component {
 			var templ_7745c5c3_Var14 string
 			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(epic.Key)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 106, Col: 144}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 133, Col: 144}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 			if templ_7745c5c3_Err != nil {
@@ -325,7 +329,7 @@ func epicView(epic board.Epic, collapsed bool) templ.Component {
 			var templ_7745c5c3_Var15 string
 			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(epic.Summary)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 107, Col: 44}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 134, Col: 44}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 			if templ_7745c5c3_Err != nil {
@@ -343,7 +347,7 @@ func epicView(epic board.Epic, collapsed bool) templ.Component {
 		var templ_7745c5c3_Var16 string
 		templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(issueCount(epic.IssueCount()))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 109, Col: 115}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 136, Col: 115}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 		if templ_7745c5c3_Err != nil {
@@ -361,7 +365,7 @@ func epicView(epic board.Epic, collapsed bool) templ.Component {
 			var templ_7745c5c3_Var17 string
 			templ_7745c5c3_Var17, templ_7745c5c3_Err = templruntime.NewAttributeExpression(strconv.Itoa(i)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 113, Col: 37}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 140, Col: 37}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
 			if templ_7745c5c3_Err != nil {
@@ -426,7 +430,7 @@ func cardItem(issue board.Issue) templ.Component {
 		var templ_7745c5c3_Var19 string
 		templ_7745c5c3_Var19, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("%s %s", issue.Key, issue.Summary)).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 129, Col: 93}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 156, Col: 93}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var19)
 		if templ_7745c5c3_Err != nil {
@@ -484,7 +488,7 @@ func subtasks(group board.Group) templ.Component {
 			var templ_7745c5c3_Var21 string
 			templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(fmt.Sprintf("%s %s", group.Issue.Key, group.Issue.Summary)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 141, Col: 117}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 168, Col: 117}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
 			if templ_7745c5c3_Err != nil {
@@ -545,7 +549,7 @@ func parentLink(parent board.Parent) templ.Component {
 		var templ_7745c5c3_Var23 string
 		templ_7745c5c3_Var23, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.URL(parent.URL)).ResolveURL(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 154, Col: 32}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 181, Col: 32}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var23)
 		if templ_7745c5c3_Err != nil {
@@ -558,7 +562,7 @@ func parentLink(parent board.Parent) templ.Component {
 		var templ_7745c5c3_Var24 string
 		templ_7745c5c3_Var24, templ_7745c5c3_Err = templruntime.NewAttributeExpression(parent.Summary).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 154, Col: 99}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 181, Col: 99}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var24)
 		if templ_7745c5c3_Err != nil {
@@ -579,7 +583,7 @@ func parentLink(parent board.Parent) templ.Component {
 		var templ_7745c5c3_Var25 string
 		templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(parent.Key)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 156, Col: 56}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 183, Col: 56}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 		if templ_7745c5c3_Err != nil {
@@ -592,7 +596,7 @@ func parentLink(parent board.Parent) templ.Component {
 		var templ_7745c5c3_Var26 string
 		templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(parent.Summary)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 157, Col: 41}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/views/board.templ`, Line: 184, Col: 41}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 		if templ_7745c5c3_Err != nil {

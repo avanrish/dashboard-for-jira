@@ -1,6 +1,6 @@
 # 0003. Query Jira live, without a local database
 
-- Status: Accepted
+- Status: Accepted, amended by [0005](0005-refresh-an-open-board-at-an-interval-set-in-code.md)
 - Date: 2026-11-07
 
 ## Context

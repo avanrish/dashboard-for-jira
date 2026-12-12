@@ -65,7 +65,7 @@ func ErrorPage(message string) templ.Component {
 	})
 }
 
-// BoardError takes the board's place when loading it again, with other quick filters, fails.
+// BoardError takes the board's place when loading it again, with other quick filters or to refresh it, fails.
 func BoardError(message string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

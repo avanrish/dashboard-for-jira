@@ -44,7 +44,7 @@ func (s *server) handlePage(w http.ResponseWriter, r *http.Request) {
 	boardData, err := s.boards.Board(r.Context(), activeQuickFilters(r))
 	duration := time.Since(start).Round(time.Millisecond)
 
-	// htmx asks for only the board when the quick filters change.
+	// htmx asks for only the board when the quick filters change or the board refreshes.
 	partial := r.Header.Get("HX-Request-Type") == "partial"
 	w.Header().Add("Vary", "HX-Request-Type")
 	switch {

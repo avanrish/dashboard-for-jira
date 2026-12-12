@@ -153,7 +153,7 @@ func TestQuickFiltersFromAddress(t *testing.T) {
 	}
 }
 
-// htmx asks for a partial response when the quick filters change, and gets only the board, or the error in its place.
+// htmx asks for a partial response when the quick filters change or the board refreshes, and gets only the board, or the error in its place.
 func TestPartialRequestsGetOnlyTheBoard(t *testing.T) {
 	failing := sourceFunc(func(context.Context, []int) (board.Board, error) {
 		return board.Board{}, errors.New("Jira is down")

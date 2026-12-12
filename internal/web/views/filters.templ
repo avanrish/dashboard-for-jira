@@ -10,9 +10,12 @@ import (
 // QuickFilterParam names the query parameter, repeated once per filter, that holds the IDs of the active quick filters.
 const QuickFilterParam = "quickFilter"
 
+// quickFiltersID is the id of the quick filters' form, which refreshControl includes in its requests.
+const quickFiltersID = "quick-filters"
+
 // filterBar narrows the board. The search box hides cards in the browser, with the search component in BoardPage's script.
 // The board's quick filters are JQL, so ticking one in their list has htmx load the board again with Jira applying them,
-// and puts them in the page's address. A newer tick cancels a request still loading. The list stays open, so several
+// and puts them in the page's address. A newer tick or a refresh cancels a request still loading. The list stays open, so several
 // filters can be ticked in a row, and its button counts the ticked ones.
 templ filterBar(boardData board.Board) {
 	<div class="flex items-center gap-3">
@@ -33,7 +36,7 @@ templ filterBar(boardData board.Board) {
 						<path d="M4 6l4 4 4-4"></path>
 					</svg>
 				</button>
-				<form x-show="open" x-cloak @change="active = $el.querySelectorAll('input:checked').length" hx-get="/" hx-trigger="change" hx-target={ fmt.Sprintf("#%s", boardID) } hx-indicator={ fmt.Sprintf("#%s", boardID) } hx-push-url="true" hx-sync="this:replace" aria-label="Quick filters" class="absolute top-full left-0 z-20 mt-1 max-h-96 w-64 overflow-y-auto rounded-md bg-card p-1 shadow-lg ring-1 ring-line">
+				<form id={ quickFiltersID } x-show="open" x-cloak @change="active = $el.querySelectorAll('input:checked').length" hx-get="/" hx-trigger="change" hx-target={ fmt.Sprintf("#%s", boardID) } hx-indicator={ fmt.Sprintf("#%s", boardID) } hx-push-url="true" hx-sync={ fmt.Sprintf("#%s:replace", boardID) } aria-label="Quick filters" class="absolute top-full left-0 z-20 mt-1 max-h-96 w-64 overflow-y-auto rounded-md bg-card p-1 shadow-lg ring-1 ring-line">
 					for _, filter := range boardData.QuickFilters {
 						<label title={ filter.Description } class="flex cursor-pointer items-center gap-2.5 rounded px-2 py-1.5 text-sm hover:bg-column">
 							<input type="checkbox" name={ QuickFilterParam } value={ strconv.Itoa(filter.ID) } checked?={ filter.Active } class="size-4 accent-accent"/>
