@@ -13,6 +13,7 @@ templ BoardPage(boardData board.Board, collapsed map[string]bool) {
 			<header class="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-surface px-6 py-3">
 				<h1 class="text-lg font-semibold">{ boardData.Name }</h1>
 				@filterBar(boardData)
+				@refreshControl()
 			</header>
 			<main id={ boardID } class="min-h-0 flex-1 overflow-auto transition-opacity [&.htmx-request]:opacity-50">
 				@BoardView(boardData, collapsed)
@@ -43,6 +44,32 @@ templ BoardPage(boardData board.Board, collapsed map[string]bool) {
 					// LINT.ThenChange(//internal/web/views/issue_count.go:issue_count)
 				}));
 
+				const relativeTime = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+				const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
+				Alpine.data("refresh", () => ({
+					loadedAt: Date.now(),
+					now: Date.now(),
+					init() {
+						setInterval(() => (this.now = Date.now()), 5000);
+					},
+					loaded() {
+						this.loadedAt = this.now = Date.now();
+					},
+					get updated() {
+						const seconds = Math.floor((this.now - this.loadedAt) / 1000);
+						if (seconds < 60) {
+							return `Updated ${relativeTime.format(-seconds, "second")}`;
+						}
+						if (seconds < 3600) {
+							return `Updated ${relativeTime.format(-Math.floor(seconds / 60), "minute")}`;
+						}
+						return `Updated ${relativeTime.format(-Math.floor(seconds / 3600), "hour")}`;
+					},
+					get loadedTime() {
+						return dateTime.format(this.loadedAt);
+					},
+				}));
+
 				Alpine.data("epics", () => ({
 					save(event) {
 						const epic = event.target.dataset.epic;
@@ -66,9 +93,9 @@ templ BoardPage(boardData board.Board, collapsed map[string]bool) {
 // boardID is the id of the element in BoardPage that holds BoardView.
 const boardID = "board"
 
-// BoardView is the board below the page's header, which htmx swaps in when the quick filters change.
+// BoardView is the board below the page's header, which htmx swaps in when the quick filters change or the board refreshes.
 templ BoardView(boardData board.Board, collapsed map[string]bool) {
-	<div class="w-max min-w-full px-6 pb-6" x-data="epics" @toggle.capture="save">
+	<div class="w-max min-w-full px-6 pb-6" x-data="epics" x-init="$dispatch('board-loaded')" @toggle.capture="save">
 		<div class="sticky top-0 z-10 flex gap-2 bg-page pt-4 pb-1">
 			for i, name := range boardData.Columns {
 				<h2 class="flex w-50 shrink-0 items-center justify-between rounded-lg bg-column px-2.5 py-1.5 text-xs font-semibold tracking-wide text-fg-muted uppercase">
