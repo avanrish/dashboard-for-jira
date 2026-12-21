@@ -5,7 +5,7 @@ go = "1.27.5"
 # LINT.IfChange(committed_version)
 committed = "1.1.12"
 # LINT.ThenChange(//.github/workflows/committed.yaml:committed_version)
-golangci-lint = "2.15.0"
+golangci-lint = "2.16.0"
 "go:golang.org/x/vuln/cmd/govulncheck" = { version = "1.9.0", depends = "go" }
 "aqua:tailwindlabs/tailwindcss" = "4.3.5"
 

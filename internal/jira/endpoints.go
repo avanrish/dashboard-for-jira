@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/url"
 	"slices"
 	"strconv"
@@ -24,13 +23,13 @@ func (c *Client) Myself(ctx context.Context) (string, error) {
 	var user struct {
 		DisplayName string `json:"displayName"`
 	}
-	err := c.get(ctx, "/rest/api/3/myself", nil, &user, RequestOptions{})
+	err := c.get(ctx, c.baseURL.JoinPath("/rest/api/3/myself"), nil, &user, RequestOptions{})
 	return user.DisplayName, err
 }
 
 func (c *Client) BoardConfiguration(ctx context.Context, boardID int, options RequestOptions) (BoardConfiguration, error) {
 	var configuration BoardConfiguration
-	err := c.get(ctx, fmt.Sprintf("/rest/agile/1.0/board/%d/configuration", boardID), nil, &configuration, options)
+	err := c.get(ctx, c.baseURL.JoinPath("/rest/agile/1.0/board", url.PathEscape(strconv.Itoa(boardID)), "configuration"), nil, &configuration, options)
 	return configuration, err
 }
 
@@ -43,7 +42,7 @@ func (c *Client) QuickFilters(ctx context.Context, boardID int, options RequestO
 			IsLast bool          `json:"isLast"`
 		}
 		query := url.Values{"startAt": {strconv.Itoa(len(filters))}}
-		if err := c.get(ctx, fmt.Sprintf("/rest/agile/1.0/board/%d/quickfilter", boardID), query, &page, options); err != nil {
+		if err := c.get(ctx, c.baseURL.JoinPath("/rest/agile/1.0/board", url.PathEscape(strconv.Itoa(boardID)), "quickfilter"), query, &page, options); err != nil {
 			return nil, err
 		}
 		filters = append(filters, page.Values...)
@@ -63,7 +62,7 @@ func (c *Client) CustomFields(ctx context.Context, options RequestOptions) (Cust
 			Custom string `json:"custom"`
 		} `json:"schema"`
 	}
-	if err := c.get(ctx, "/rest/api/3/field", nil, &fields, options); err != nil {
+	if err := c.get(ctx, c.baseURL.JoinPath("/rest/api/3/field"), nil, &fields, options); err != nil {
 		return CustomFields{}, err
 	}
 	var found CustomFields
@@ -82,7 +81,7 @@ func (c *Client) CustomFields(ctx context.Context, options RequestOptions) (Cust
 // It uses the Jira Software endpoint because the Agile API's version, paged by offset, is deprecated.
 func (c *Client) BoardIssues(ctx context.Context, boardID int, jql string, fields []string, options RequestOptions) ([]Issue, error) {
 	query := url.Values{"jql": {jql}, "fields": {strings.Join(fields, ",")}}
-	return c.allIssues(ctx, fmt.Sprintf("/rest/software/1.0/board/%d/issue", boardID), query, options)
+	return c.allIssues(ctx, c.baseURL.JoinPath("/rest/software/1.0/board", url.PathEscape(strconv.Itoa(boardID)), "issue"), query, options)
 }
 
 // SearchIssues returns the issues that match jql, in the query's order, following every page.
@@ -92,15 +91,14 @@ func (c *Client) SearchIssues(ctx context.Context, jql string, fields []string, 
 	if len(fields) > 0 {
 		query.Set("fields", strings.Join(fields, ","))
 	}
-	return c.allIssues(ctx, "/rest/api/3/search/jql", query, options)
+	return c.allIssues(ctx, c.baseURL.JoinPath("/rest/api/3/search/jql"), query, options)
 }
 
 // allIssues returns the issues from every page of an endpoint that pages them with nextPageToken.
 // It caches the pages as one response, so a result never mixes pages that Jira sent at different times.
-func (c *Client) allIssues(ctx context.Context, path string, query url.Values, options RequestOptions) ([]Issue, error) {
+func (c *Client) allIssues(ctx context.Context, endpoint *url.URL, query url.Values, options RequestOptions) ([]Issue, error) {
 	// The most Jira allows; it sends smaller pages when it needs to.
 	query.Set("maxResults", "5000")
-	endpoint := c.baseURL.JoinPath(path)
 	endpoint.RawQuery = query.Encode()
 
 	var issues []Issue
