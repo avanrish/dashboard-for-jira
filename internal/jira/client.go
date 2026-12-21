@@ -42,7 +42,7 @@ func NewClient(baseURL *url.URL, email, apiToken string) *Client {
 }
 
 func (c *Client) IssueURL(key string) string {
-	return c.baseURL.JoinPath("browse", key).String()
+	return c.baseURL.JoinPath("browse", url.PathEscape(key)).String()
 }
 
 // APIError is a Jira response with a status code outside 2xx.
@@ -68,8 +68,7 @@ func (e *APIError) Error() string {
 }
 
 // get decodes the JSON response to a GET request into out, reusing a cached response when it is recent enough.
-func (c *Client) get(ctx context.Context, path string, query url.Values, out any, options RequestOptions) error {
-	endpoint := c.baseURL.JoinPath(path)
+func (c *Client) get(ctx context.Context, endpoint *url.URL, query url.Values, out any, options RequestOptions) error {
 	endpoint.RawQuery = query.Encode()
 	return c.cached(endpoint.String(), options, out, func() ([]byte, error) {
 		return c.fetch(ctx, endpoint.String())
